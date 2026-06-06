@@ -1,0 +1,23 @@
+{
+  "name": "crossroads-inn-ptbr-translation-tool",
+  "version": "1.0.0",
+  "description": "Ferramentas e scripts para extração, tradução e injeção do pacote de idiomas PT-BR no jogo Crossroads Inn Anniversary Edition",
+  "main": "translate_dialogues.js",
+  "scripts": {
+    "clean-cache": "node scratch_scripts/clean_pt_cache_v2.js",
+    "translate-pending": "node scratch_scripts/translate_untranslated_in_cache.js",
+    "inject-menus": "node extract_and_translate.js",
+    "inject-dialogues": "node translate_dialogues.js",
+    "verify": "node verify_dialogues_after_injection.js"
+  },
+  "keywords": [
+    "crossroads-inn",
+    "translation",
+    "pt-br",
+    "esenthel-engine",
+    "pak-file",
+    "modding"
+  ],
+  "author": "",
+  "license": "MIT"
+}

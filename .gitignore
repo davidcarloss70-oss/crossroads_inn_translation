@@ -1,0 +1,19 @@
+# Configurações pessoais do usuário
+config.json
+
+# Logs do sistema e temporários
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+lerna-debug.log*
+
+# Temporários de sistema
+.DS_Store
+Thumbs.db
+
+# Backups ou arquivos temporários locais
+*.bak
+*.tmp
+*.log

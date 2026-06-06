@@ -1,0 +1,137 @@
+const pt = "O quê? Martyn não te pagou o suficiente? Toque sua nova música de qualquer maneira!";
+const sizeOriginalTotal = 65;
+
+function stringToWindows1252(str) {
+  const buf = Buffer.alloc(str.length);
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code < 128) {
+      buf[i] = code;
+    } else {
+      switch (str[i]) {
+        case 'á': buf[i] = 0xe1; break;
+        case 'à': buf[i] = 0xe0; break;
+        case 'â': buf[i] = 0xe2; break;
+        case 'ã': buf[i] = 0xe3; break;
+        case 'ä': buf[i] = 0xe4; break;
+        case 'é': buf[i] = 0xe9; break;
+        case 'è': buf[i] = 0xe8; break;
+        case 'ê': buf[i] = 0xea; break;
+        case 'ë': buf[i] = 0xeb; break;
+        case 'í': buf[i] = 0xed; break;
+        case 'ì': buf[i] = 0xec; break;
+        case 'î': buf[i] = 0xee; break;
+        case 'ï': buf[i] = 0xef; break;
+        case 'ó': buf[i] = 0xf3; break;
+        case 'ò': buf[i] = 0xf2; break;
+        case 'ô': buf[i] = 0xf4; break;
+        case 'õ': buf[i] = 0xf5; break;
+        case 'ö': buf[i] = 0xf6; break;
+        case 'ú': buf[i] = 0xfa; break;
+        case 'ù': buf[i] = 0xf9; break;
+        case 'û': buf[i] = 0xfb; break;
+        case 'ü': buf[i] = 0xfc; break;
+        case 'ç': buf[i] = 0xe7; break;
+        case 'Á': buf[i] = 0xc1; break;
+        case 'À': buf[i] = 0xc0; break;
+        case 'Â': buf[i] = 0xc2; break;
+        case 'Ã': buf[i] = 0xc3; break;
+        case 'É': buf[i] = 0xc9; break;
+        case 'È': buf[i] = 0xc8; break;
+        case 'Ê': buf[i] = 0xca; break;
+        case 'Í': buf[i] = 0xcd; break;
+        case 'Ì': buf[i] = 0xcc; break;
+        case 'Î': buf[i] = 0xce; break;
+        case 'Ó': buf[i] = 0xd3; break;
+        case 'Ò': buf[i] = 0xd2; break;
+        case 'Ô': buf[i] = 0xd4; break;
+        case 'Õ': buf[i] = 0xd5; break;
+        case 'Ú': buf[i] = 0xda; break;
+        case 'Ù': buf[i] = 0xd9; break;
+        case 'Û': buf[i] = 0xdb; break;
+        case 'Ç': buf[i] = 0xc7; break;
+        case '“': buf[i] = 0x93; break;
+        case '”': buf[i] = 0x94; break;
+        case '‘': buf[i] = 0x91; break;
+        case '’': buf[i] = 0x92; break;
+        case '–': buf[i] = 0x96; break;
+        case '—': buf[i] = 0x97; break;
+        case 'º': buf[i] = 0xba; break;
+        case 'ª': buf[i] = 0xaa; break;
+        default:  buf[i] = 0x3f;
+      }
+    }
+  }
+  return buf;
+}
+
+function encodeVLQ(num) {
+  const bytes = [];
+  while (true) {
+    let b = num & 0x7f;
+    num >>>= 7;
+    if (num > 0) {
+      b |= 0x80;
+      bytes.push(b);
+    } else {
+      bytes.push(b);
+      break;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function encodeEsenthelString(str, forceUnicode = false) {
+  let isUnicode = forceUnicode || /[^\x00-\x7F]/.test(str);
+  const charCount = str.length;
+  let vlqValue = 0;
+  let dataBuf;
+  
+  if (isUnicode) {
+    vlqValue = charCount + 63 + 64 * Math.floor(charCount / 64);
+    dataBuf = Buffer.from(str, 'utf16le');
+  } else {
+    vlqValue = charCount;
+    dataBuf = stringToWindows1252(str);
+  }
+  
+  const vlqBuf = encodeVLQ(vlqValue);
+  return Buffer.concat([vlqBuf, dataBuf]);
+}
+
+console.log('=== Simulating Caso B for size = 65 ===');
+let C = pt.length - 1;
+let found = false;
+
+while (C >= 0) {
+  const tryStr = pt.substring(0, C);
+  const tryBuf = encodeEsenthelString(tryStr, false);
+  
+  if (tryBuf.length === sizeOriginalTotal) {
+    console.log(`Success found at C = ${C}: "${tryStr}" (Length = ${tryBuf.length}) | Unicode: ${/[^\x00-\x7F]/.test(tryStr)}`);
+    found = true;
+    break;
+  }
+  
+  // Simular a busca aninhada de espaços
+  if (tryBuf.length < sizeOriginalTotal) {
+    let C2 = sizeOriginalTotal - 1;
+    while (C2 >= tryStr.length) {
+      const spaces = ' '.repeat(C2 - tryStr.length);
+      const tryStr2 = tryStr + spaces;
+      const tryBuf2 = encodeEsenthelString(tryStr2, false);
+      if (tryBuf2.length === sizeOriginalTotal) {
+        console.log(`Success nested found at C = ${C}, C2 = ${C2}: "${tryStr2}" (Length = ${tryBuf2.length})`);
+        found = true;
+        break;
+      }
+      C2--;
+    }
+    if (found) break;
+  }
+  C--;
+}
+
+if (!found) {
+  console.log('No combination found!');
+}
